@@ -1,9 +1,3 @@
-
----
-
-### 3. `docs/paper-outline-imrad.md`
-
-```markdown
 # IMRaD Short Paper Outline
 
 ## Working Title
@@ -26,32 +20,38 @@ Target venues: eBPF Workshop (SIGCOMM), Linux Plumbers Conference, ACM/SPEC ICPE
 ## 2. Methods
 
 ### 2.1 Experimental Platform
+
 - Kernel version, CPU model, isolation (`isolcpus`, performance governor, Turbo off).
 - Zero-load baseline (timer jitter p99.9 / p99.99).
 
 ### 2.2 Experiment Set A – Data Transfer Mechanisms
+
 - Workload: controlled multi-core `getpid` burst generator.
 - Mechanisms: Ring Buffer vs Perf Event Array.
 - Equal total buffer memory (4 MiB, power-of-two pages for Perf).
 - Metrics: producer p99/p99.9, drops, out-of-order, consumer CPU.
 
 ### 2.3 Experiment Set B – Attachment Points
+
 - Workload: paced pktgen over isolated veth pair (ingress).
 - Mechanisms: XDP, TC ingress, fentry on `__netif_receive_skb_core`.
 - Metrics: `bpf_ns_per_packet`, packets seen/dropped, `perf stat`.
 
 ### 2.4 Fairness & Reproducibility
+
 - One-command runner (`scripts/run_all.sh`).
 - Full scripts, BPF programs, and sample results in the artifact.
 
 ## 3. Results
 
 ### 3.1 Set A (replace with your numbers)
+
 - RingBuf: lower drops, zero out-of-order under multi-core load.
 - Perf: per-CPU reordering and higher drops at high rates.
 - Producer p99.9 latency increases when either mechanism is attached.
 
 ### 3.2 Set B (replace with your numbers)
+
 - XDP ≈ 38 ns/pkt, TC ≈ 90 ns/pkt, fentry ≈ 145 ns/pkt (64 B @ 100 kpps).
 - Matching increase in cache-misses and cycles vs baseline.
 
