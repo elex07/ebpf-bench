@@ -4,6 +4,11 @@
 
 This repository contains a rigorous benchmarking harness for comparing `BPF_MAP_TYPE_RINGBUF` and `BPF_MAP_TYPE_PERF_EVENT_ARRAY`, with strong focus on noise control, producer-side overhead, and reproducibility.
 
+The project answers two practical questions under controlled conditions:
+
+1. **Ring Buffer vs Perf Event Array** — producer-side cost, drops, ordering  
+2. **XDP vs TC vs fentry** — attachment-point overhead on the ingress path
+
 ---
 
 ### Development Order
@@ -18,6 +23,17 @@ Benchmark XDP vs. TC vs. fentry/kprobe under high PPS (packets per second), meas
 
 #### Step 7–8 (Paper & Artifact):  
 Package the one-command runner and write the 4–6 page short paper following the IMRaD format.
+
+---
+
+## Who should use what?
+
+| You want to… | Do this |
+|--------------|---------|
+| **Reproduce everything (recommended)** | `sudo ./scripts/run_all.sh` |
+| Run only Set A or only Set B | See “Per-experiment commands” below |
+| Turn results into paper tables | `python3 scripts/parse_results.py` |
+| Understand methodology / write the paper | Read `docs/` |
 
 ---
 
@@ -90,17 +106,64 @@ ebpf-bench/                          # Top-level repository root
 
 ---
 
-### Quick Start (Baseline)
+### Quick Start (one command)
 
-#### 1. Compile the measurement tool
+```bash
+# Dependencies: clang, llvm, bpftool, libbpf-dev, linux-headers,
+#               pktgen (kernel module), perf (optional but recommended)
+
+cd ebpf-bench
+
+# Full suite: baseline + Set A + Set B
+sudo ./scripts/run_all.sh
+```
+### Results land in:  
+experiments/set-a-ringbuf-vs-perf/results/  
+experiments/set-b-xdp-tc-fentry/results/ 
+
+---
+
+### After a successful run — paper tables
+
+```text
+# Markdown tables (default)
+python3 scripts/parse_results.py
+
+# Only Set A or only Set B
+python3 scripts/parse_results.py --set a
+python3 scripts/parse_results.py --set b
+
+# LaTeX tables for the paper
+python3 scripts/parse_results.py --format latex > results_tables.tex
+```
+---
+
+## Per-experiment commands (optional)
+Use these only if you are not using run_all.sh.
+
+### Noise baseline only (Steps 1–2)
+```text
 gcc -O2 -o scripts/jitter_measure scripts/jitter_measure.c
-
-#### 2. Apply isolation settings
 sudo ./scripts/01-isolate.sh
-
-#### 3. Run zero-load baseline (recommended way)
 sudo chrt -f 99 taskset -c 2 ./scripts/02-baseline-jitter.sh 30
+```
 
+### Experiment Set A only
+```text
+cd experiments/set-a-ringbuf-vs-perf
+bpftool btf dump file /sys/kernel/btf/vmlinux format c > bpf/vmlinux.h
+make all
+sudo ./scripts/run_comparison.sh
+```
+
+### Experiment Set B only
+```text
+cd experiments/set-b-xdp-tc-fentry
+bpftool btf dump file /sys/kernel/btf/vmlinux format c > bpf/vmlinux.h
+chmod +x workload/setup_veth.sh workload/pktgen.sh scripts/run_comparison.sh
+make all
+sudo ./scripts/run_comparison.sh
+```
 ---
 
 > Pavitra Kanetkar
